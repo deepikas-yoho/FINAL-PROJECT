@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+openai
+python-dotenv
+pandas
+matplotlib
+scikit-learn
+joblib
+rank-bm25
+pypdf
+numpy
+pytest
+httpx

@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><title>Enterprise AI</title>
+<input id="key" type="password" placeholder="API key">
+<input id="q" size="60" placeholder="Question or task">
+<button onclick="chat()">Chat</button> <button onclick="find()">Search</button>
+<button onclick="runAgent()">Agent</button>
+<div id="btns"></div><pre id="out" style="white-space:pre-wrap"></pre>
+<script>
+const post = (url) => fetch(url, {method: "POST",
+  headers: {"x-api-key": key.value, "Content-Type": "application/json"},
+  body: JSON.stringify({text: q.value})});
+const show = async (r) => out.textContent = JSON.stringify(await r.json(), null, 2);
+async function chat() {
+  const r = await post("/chat"), reader = r.body.getReader(), d = new TextDecoder();
+  out.textContent = "";
+  for (;;) { const {done, value} = await reader.read(); if (done) break;
+    out.textContent += d.decode(value, {stream: true}); }
+}
+const find = async () => show(await post("/search"));
+async function runAgent() {
+  const data = await (await post("/agent/run")).json();
+  out.textContent = JSON.stringify(data, null, 2); btns.innerHTML = "";
+  for (const s of data.steps || []) {
+    const id = s.result.pending_action; if (!id) continue;
+    for (const ok of [true, false]) {
+      const b = document.createElement("button");
+      b.textContent = (ok ? "Approve " : "Reject ") + id;
+      b.onclick = async () => show(await post(`/agent/approve/${id}?approved=${ok}`));
+      btns.append(b);
+    }
+  }
+}
+</script>
